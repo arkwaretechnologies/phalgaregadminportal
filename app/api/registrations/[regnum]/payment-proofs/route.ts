@@ -54,7 +54,7 @@ export async function GET(
 
     const { data: paymentProofs, error } = await supabase
       .from('regdep')
-      .select('payment_proof_url')
+      .select('payment_proof_url, reference_no, deposit_datetime')
       .eq('regid', regid);
 
     if (error) {
@@ -67,6 +67,8 @@ export async function GET(
 
     const formattedProofs = (paymentProofs || []).map(proof => ({
       url: proof.payment_proof_url,
+      reference_no: proof.reference_no ?? null,
+      deposit_datetime: proof.deposit_datetime ?? null,
     }));
 
     return NextResponse.json({ paymentProofs: formattedProofs });

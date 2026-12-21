@@ -5,6 +5,8 @@ import { useEffect, useCallback, useRef, useState } from 'react';
 interface PaymentProof {
   url: string;
   uploaded_at?: string;
+  reference_no?: string | null;
+  deposit_datetime?: string | null;
 }
 
 interface PaymentProofImageViewerProps {
@@ -295,6 +297,29 @@ export default function PaymentProofImageViewer({
     }
   };
 
+  const formatDepositDateTime = (dateString: string | null | undefined) => {
+    if (!dateString) return '—';
+    try {
+      const date = new Date(dateString);
+      if (Number.isNaN(date.getTime())) return '—';
+      return date.toLocaleString('en-US', {
+        year: 'numeric',
+        month: 'long',
+        day: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit',
+        hour12: true,
+      });
+    } catch {
+      return '—';
+    }
+  };
+
+  const displayValue = (value: string | null | undefined) => {
+    const trimmed = String(value ?? '').trim();
+    return trimmed || '—';
+  };
+
   if (!currentProof) return null;
 
   return (
@@ -475,10 +500,17 @@ export default function PaymentProofImageViewer({
           
           {/* Footer Content */}
           <div className="flex items-center justify-between p-3 sm:p-4 text-sm text-gray-600 bg-gray-50">
-            {currentProof.uploaded_at && (
-              <p className="truncate mr-4">Uploaded: {formatDate(currentProof.uploaded_at)}</p>
-            )}
-            {!currentProof.uploaded_at && <div className="flex-1" />}
+            <div className="min-w-0 mr-4 space-y-0.5">
+              <p className="truncate">
+                Reference No.: {displayValue(currentProof.reference_no)}
+              </p>
+              <p className="truncate">
+                Deposit: {formatDepositDateTime(currentProof.deposit_datetime)}
+              </p>
+              {currentProof.uploaded_at && (
+                <p className="truncate">Uploaded: {formatDate(currentProof.uploaded_at)}</p>
+              )}
+            </div>
             <div className="flex items-center gap-2">
               {isImageFile(currentProof.url) && (
                 <>

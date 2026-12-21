@@ -57,16 +57,71 @@ async function getRegistrations(status: string = 'all', search: string = '', con
       return [];
     }
 
-    if (!registrations || registrations.length === 0) {
+    let allRegistrations = registrations || [];
+
+    // Also match deposit slip reference numbers so URL searches work on first load
+    if (search) {
+      const searchTerm = search.trim();
+      if (searchTerm) {
+        let depQuery = supabase
+          .from('regdep')
+          .select('regid')
+          .ilike('reference_no', `%${searchTerm}%`);
+        if (confcode) {
+          depQuery = depQuery.eq('confcode', confcode);
+        }
+
+        const { data: depMatches, error: depError } = await depQuery;
+        if (depError) {
+          console.error('Error searching deposit reference numbers:', depError);
+        } else {
+          const existingRegids = new Set(
+            allRegistrations.map((r: { regid?: string | null }) => r.regid).filter(Boolean)
+          );
+          const additionalRegids = Array.from(
+            new Set(
+              (depMatches || [])
+                .map((r: { regid?: string | null }) => r.regid)
+                .filter((regid): regid is string => Boolean(regid))
+            )
+          ).filter((regid) => !existingRegids.has(regid));
+
+          const REGID_IN_CHUNK = 120;
+          for (let i = 0; i < additionalRegids.length; i += REGID_IN_CHUNK) {
+            const chunk = additionalRegids.slice(i, i + REGID_IN_CHUNK);
+            let extraQuery = supabase
+              .from('regh')
+              .select('*, upload_notification(proof_uploaded_at, last_viewed_at)')
+              .in('regid', chunk)
+              .order('regdate', { ascending: false });
+            if (confcode) {
+              extraQuery = extraQuery.eq('confcode', confcode);
+            }
+            if (status !== 'all') {
+              extraQuery = extraQuery.eq('status', status.toUpperCase());
+            }
+
+            const { data: additionalRegs, error: additionalError } = await extraQuery;
+            if (additionalError) {
+              console.error('Error fetching registrations by reference no:', additionalError);
+            } else if (additionalRegs) {
+              allRegistrations = [...allRegistrations, ...additionalRegs];
+            }
+          }
+        }
+      }
+    }
+
+    if (!allRegistrations.length) {
       return [];
     }
 
     const countsByRegid = await getParticipantCountsByRegids(
       supabase,
-      (registrations || []).map((r: any) => r?.regid)
+      allRegistrations.map((r: any) => r?.regid)
     );
 
-    return (registrations || []).map((r: any) => {
+    return allRegistrations.map((r: any) => {
       // Flatten the nested upload_notification structure
       const notification = Array.isArray(r.upload_notification) 
         ? r.upload_notification[0] 

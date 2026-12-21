@@ -196,6 +196,20 @@ export async function GET(request: NextRequest) {
         matches3?.forEach((r: any) => r.regid && matchingRegids.add(r.regid));
       }
 
+      // Strategy 4: Search deposit slip reference numbers in regdep
+      const { data: refMatches } = await fetchAllRecords(
+        'regdep',
+        (query) => {
+          query = query.ilike('reference_no', `%${searchTerm}%`);
+          if (confcode) {
+            query = query.eq('confcode', confcode);
+          }
+          return query;
+        },
+        { select: 'regid' }
+      );
+      refMatches?.forEach((r: any) => r.regid && matchingRegids.add(r.regid));
+
       // Convert Set to array and filter out regids already in the results
       const existingRegids = new Set((registrations || []).map((r: any) => r.regid));
       additionalRegids = Array.from(matchingRegids).filter((regid) => !existingRegids.has(regid));

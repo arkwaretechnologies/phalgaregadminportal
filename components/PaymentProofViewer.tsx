@@ -6,6 +6,8 @@ import PaymentProofImageViewer from './PaymentProofImageViewer';
 interface PaymentProof {
   url: string;
   uploaded_at?: string;
+  reference_no?: string | null;
+  deposit_datetime?: string | null;
 }
 
 interface PaymentProofViewerProps {
@@ -90,6 +92,29 @@ export default function PaymentProofViewer({ batchnum, regid }: PaymentProofView
     }
   };
 
+  const formatDepositDateTime = (dateString: string | null | undefined) => {
+    if (!dateString) return '—';
+    try {
+      const date = new Date(dateString);
+      if (Number.isNaN(date.getTime())) return '—';
+      return date.toLocaleString('en-US', {
+        month: 'short',
+        day: 'numeric',
+        year: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit',
+        hour12: true,
+      });
+    } catch {
+      return '—';
+    }
+  };
+
+  const displayValue = (value: string | null | undefined) => {
+    const trimmed = String(value ?? '').trim();
+    return trimmed || '—';
+  };
+
   const handleImageClick = (index: number) => {
     setViewerIndex(index);
   };
@@ -166,69 +191,80 @@ export default function PaymentProofViewer({ batchnum, regid }: PaymentProofView
             const hasImageError = imageErrors.has(index);
 
             return (
-              <div
-                key={index}
-                className="relative group cursor-pointer bg-gray-100 rounded-lg overflow-hidden border-2 border-transparent hover:border-indigo-400 transition-all duration-200 aspect-square"
-                onClick={() => handleImageClick(index)}
-              >
-                {isImage ? (
-                  <>
-                    {!hasImageError ? (
-                      <img
-                        src={proof.url}
-                        alt={`Payment proof ${index + 1}`}
-                        className="w-full h-full object-cover"
-                        onError={() => {
-                          setImageErrors(prev => new Set(prev).add(index));
-                        }}
-                      />
-                    ) : (
-                      <div className="w-full h-full flex items-center justify-center bg-gray-200">
-                        <svg className="w-8 h-8 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
+              <div key={index} className="flex flex-col gap-2 min-w-0">
+                <div
+                  className="relative group cursor-pointer bg-gray-100 rounded-lg overflow-hidden border-2 border-transparent hover:border-indigo-400 transition-all duration-200 aspect-square"
+                  onClick={() => handleImageClick(index)}
+                >
+                  {isImage ? (
+                    <>
+                      {!hasImageError ? (
+                        <img
+                          src={proof.url}
+                          alt={`Payment proof ${index + 1}`}
+                          className="w-full h-full object-cover"
+                          onError={() => {
+                            setImageErrors(prev => new Set(prev).add(index));
+                          }}
+                        />
+                      ) : (
+                        <div className="w-full h-full flex items-center justify-center bg-gray-200">
+                          <svg className="w-8 h-8 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                          </svg>
+                        </div>
+                      )}
+                    </>
+                  ) : isPdf ? (
+                    <div className="w-full h-full flex items-center justify-center bg-red-50">
+                      <div className="text-center">
+                        <svg className="w-10 h-10 text-red-600 mx-auto mb-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M7 21h10a2 2 0 002-2V9.414a1 1 0 00-.293-.707l-5.414-5.414A1 1 0 0012.586 3H7a2 2 0 00-2 2v14a2 2 0 002 2z" />
                         </svg>
+                        <span className="text-xs font-medium text-red-700">PDF</span>
                       </div>
-                    )}
-                  </>
-                ) : isPdf ? (
-                  <div className="w-full h-full flex items-center justify-center bg-red-50">
-                    <div className="text-center">
-                      <svg className="w-10 h-10 text-red-600 mx-auto mb-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M7 21h10a2 2 0 002-2V9.414a1 1 0 00-.293-.707l-5.414-5.414A1 1 0 0012.586 3H7a2 2 0 00-2 2v14a2 2 0 002 2z" />
+                    </div>
+                  ) : (
+                    <div className="w-full h-full flex items-center justify-center bg-gray-200">
+                      <svg className="w-8 h-8 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
                       </svg>
-                      <span className="text-xs font-medium text-red-700">PDF</span>
+                    </div>
+                  )}
+
+                  {/* Upload Date Badge */}
+                  {proof.uploaded_at && (
+                    <div className="absolute top-2 left-2 bg-black/60 backdrop-blur-md text-white text-[10px] font-medium px-2 py-1 rounded-md z-10 shadow-sm border border-white/10">
+                      {formatDate(proof.uploaded_at)}
+                    </div>
+                  )}
+
+                  {/* Image Number Badge (if multiple) */}
+                  {paymentProofs.length > 1 && (
+                    <div className="absolute top-2 right-2 bg-indigo-600 text-white text-xs font-bold w-6 h-6 rounded-full flex items-center justify-center z-10 shadow-md ring-2 ring-white">
+                      {index + 1}
+                    </div>
+                  )}
+
+                  {/* Hover Overlay */}
+                  <div className="absolute inset-0 bg-black/0 group-hover:bg-black/40 transition-all duration-300 flex items-center justify-center z-0">
+                    <div className="opacity-0 group-hover:opacity-100 transition-all duration-300 transform scale-90 group-hover:scale-100 bg-white/20 p-3 rounded-full backdrop-blur-sm border border-white/30 shadow-xl">
+                      <svg className="w-8 h-8 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+                      </svg>
                     </div>
                   </div>
-                ) : (
-                  <div className="w-full h-full flex items-center justify-center bg-gray-200">
-                    <svg className="w-8 h-8 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
-                    </svg>
-                  </div>
-                )}
-
-                {/* Upload Date Badge */}
-                {proof.uploaded_at && (
-                  <div className="absolute top-2 left-2 bg-black/60 backdrop-blur-md text-white text-[10px] font-medium px-2 py-1 rounded-md z-10 shadow-sm border border-white/10">
-                    {formatDate(proof.uploaded_at)}
-                  </div>
-                )}
-
-                {/* Image Number Badge (if multiple) */}
-                {paymentProofs.length > 1 && (
-                  <div className="absolute top-2 right-2 bg-indigo-600 text-white text-xs font-bold w-6 h-6 rounded-full flex items-center justify-center z-10 shadow-md ring-2 ring-white">
-                    {index + 1}
-                  </div>
-                )}
-
-                {/* Hover Overlay */}
-                <div className="absolute inset-0 bg-black/0 group-hover:bg-black/40 transition-all duration-300 flex items-center justify-center z-0">
-                  <div className="opacity-0 group-hover:opacity-100 transition-all duration-300 transform scale-90 group-hover:scale-100 bg-white/20 p-3 rounded-full backdrop-blur-sm border border-white/30 shadow-xl">
-                    <svg className="w-8 h-8 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
-                    </svg>
-                  </div>
+                </div>
+                <div className="px-0.5 text-xs text-gray-700 space-y-0.5">
+                  <p className="break-words">
+                    <span className="text-gray-500">Reference No.: </span>
+                    <span className="font-medium text-gray-900">{displayValue(proof.reference_no)}</span>
+                  </p>
+                  <p className="break-words">
+                    <span className="text-gray-500">Deposit: </span>
+                    <span className="font-medium text-gray-900">{formatDepositDateTime(proof.deposit_datetime)}</span>
+                  </p>
                 </div>
               </div>
             );
