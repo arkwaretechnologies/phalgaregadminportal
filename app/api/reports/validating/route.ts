@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { supabase } from '@/lib/supabase';
 import { requireAuth } from '@/lib/auth';
+import { depositsForRegid, fetchDepositsByRegids } from '@/lib/regdep-deposits';
 import {
   buildReportCacheKey,
   storeAndRespondReport,
@@ -92,7 +93,7 @@ export async function GET(request: NextRequest) {
     const confcode = searchParams.get('confcode');
     const view = searchParams.get('view') || 'registration';
 
-    const cacheKey = buildReportCacheKey('validating', searchParams);
+    const cacheKey = buildReportCacheKey('validating-deposits', searchParams);
     const cachedResponse = await tryCachedReportResponse(cacheKey);
     if (cachedResponse) return cachedResponse;
 
@@ -117,6 +118,7 @@ export async function GET(request: NextRequest) {
 
     const validatingRegistrations = sortByValidationNo(validatingRegistrationsRaw || []);
     const regids = validatingRegistrations.map((r: any) => r?.regid).filter((id: any) => id);
+    const depositsByRegid = await fetchDepositsByRegids(supabase, regids, confcode);
 
     let conferenceIsAnc = false;
     if (confcode) {
@@ -157,6 +159,7 @@ export async function GET(request: NextRequest) {
                 email: registration.email,
                 regdate: registration.regdate,
                 validation_no: registration.validation_no ?? null,
+                deposits: depositsForRegid(depositsByRegid, registration.regid),
               }
             : null,
         };
@@ -203,6 +206,7 @@ export async function GET(request: NextRequest) {
       regdate: reg.regdate,
       validation_no: reg.validation_no ?? null,
       participantCount: participantCountMap[reg.regid] || 0,
+      deposits: depositsForRegid(depositsByRegid, reg.regid),
     }));
 
     return storeAndRespondReport(cacheKey, {

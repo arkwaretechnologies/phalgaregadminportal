@@ -9,6 +9,7 @@ import {
   APPROVED_REPRESENTATIVE_ONLY,
 } from '@/lib/registration-status';
 import * as XLSX from 'xlsx';
+import { formatDepositExportColumns, type DepositSlip } from '@/lib/deposit-export';
 
 type SortMode = 'alphabetical' | 'submission_date';
 
@@ -35,6 +36,7 @@ interface DuplicateGroup {
       confcode: string | null;
       regdate: string | null;
       status: string | null;
+      deposits?: DepositSlip[] | null;
     } | null;
   }>;
 }
@@ -178,6 +180,7 @@ export default function DuplicatesReportClient({
         const nameDisplay = [g.lastname, g.firstname, g.suffix].filter((v) => v && v !== 'N/A').join(', ') || 'N/A';
         for (const p of g.participants) {
           const reg = p.registration;
+          const depositCols = formatDepositExportColumns(reg?.deposits);
           rows.push([
             g.confcode ?? '',
             nameDisplay,
@@ -188,12 +191,14 @@ export default function DuplicatesReportClient({
             formatDate(reg?.regdate ?? null),
             reg?.status ?? '',
             reg?.batchnum ?? '',
+            depositCols.referenceNo,
+            depositCols.dateOfDeposit,
           ]);
         }
       }
 
       const ws = XLSX.utils.aoa_to_sheet([
-        ['Conference', 'Name (Last, First, Suffix)', 'Province', 'LGU', 'Duplicate Count', 'Registration ID', 'Reg Date', 'Status', 'Batch #'],
+        ['Conference', 'Name (Last, First, Suffix)', 'Province', 'LGU', 'Duplicate Count', 'Registration ID', 'Reg Date', 'Status', 'Batch #', 'Reference No', 'Date of Deposit'],
         ...rows,
       ]);
       ws['!cols'] = [
@@ -206,6 +211,8 @@ export default function DuplicatesReportClient({
         { wch: 22 },
         { wch: 10 },
         { wch: 10 },
+        { wch: 28 },
+        { wch: 28 },
       ];
       const wb = XLSX.utils.book_new();
       XLSX.utils.book_append_sheet(wb, ws, 'Possible Duplicates');

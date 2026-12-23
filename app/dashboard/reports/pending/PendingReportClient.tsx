@@ -6,6 +6,7 @@ import { Conference } from '@/types';
 import * as XLSX from 'xlsx';
 import Pagination from '@/components/Pagination';
 import { formatFoodPreference } from '@/lib/food-preference';
+import { formatDepositExportColumns, type DepositSlip } from '@/lib/deposit-export';
 
 interface PendingRegistration {
   regid: string;
@@ -19,6 +20,7 @@ interface PendingRegistration {
   participantCount: number;
   tshirtSizes?: string | null;
   foodPreferences?: string | null;
+  deposits?: DepositSlip[] | null;
 }
 
 interface PendingParticipant {
@@ -32,6 +34,7 @@ interface PendingParticipant {
     contactnum: string | null;
     email: string | null;
     regdate: string | null;
+    deposits?: DepositSlip[] | null;
   };
 }
 
@@ -288,28 +291,34 @@ export default function PendingReportClient({
 
       if (viewMode === 'registration') {
         if (registrations.length === 0) return;
-        const data = registrations.map((reg) => ({
-          'Registration ID': reg.regid || 'N/A',
-          'Contact Person': reg.contactperson || 'N/A',
-          'Province': reg.province || 'N/A',
-          'LGU': reg.lgu || 'N/A',
-          'Food Preference': reg.foodPreferences || 'N/A',
-          'Email': reg.email || 'N/A',
-          'Contact Number': reg.contactnum || 'N/A',
-          'T-Shirt Size': reg.tshirtSizes || 'N/A',
-          'Participant Count': reg.participantCount,
-        }));
+        const data = registrations.map((reg) => {
+          const depositCols = formatDepositExportColumns(reg.deposits);
+          return {
+            'Registration ID': reg.regid || 'N/A',
+            'Contact Person': reg.contactperson || 'N/A',
+            'Province': reg.province || 'N/A',
+            'LGU': reg.lgu || 'N/A',
+            'Food Preference': reg.foodPreferences || 'N/A',
+            'Email': reg.email || 'N/A',
+            'Contact Number': reg.contactnum || 'N/A',
+            'T-Shirt Size': reg.tshirtSizes || 'N/A',
+            'Participant Count': reg.participantCount,
+            'Reference No': depositCols.referenceNo,
+            'Date of Deposit': depositCols.dateOfDeposit,
+          };
+        });
 
         const ws = XLSX.utils.json_to_sheet(data);
         ws['!cols'] = [
           { wch: 15 }, { wch: 30 }, { wch: 25 }, { wch: 25 }, { wch: 22 },
-          { wch: 30 }, { wch: 18 }, { wch: 18 }, { wch: 18 },
+          { wch: 30 }, { wch: 18 }, { wch: 18 }, { wch: 18 }, { wch: 28 }, { wch: 28 },
         ];
         XLSX.utils.book_append_sheet(wb, ws, 'Pending Registrations');
         XLSX.writeFile(wb, `${safeConfName}_pending_registrations.xlsx`);
       } else {
         if (participants.length === 0) return;
         const data = participants.map((p) => {
+          const depositCols = formatDepositExportColumns(p.registration?.deposits);
           const row: Record<string, string> = {
             'Participant Name': [p.lastname, p.firstname, p.middleinit, p.suffix].filter((v: any) => v && v !== 'N/A').join(', ') || 'N/A',
             'Designation': p.designation || 'N/A',
@@ -328,6 +337,8 @@ export default function PendingReportClient({
             row['Email'] = p.email || 'N/A';
           }
           row['T-Shirt Size'] = p.tshirtsize || 'N/A';
+          row['Reference No'] = depositCols.referenceNo;
+          row['Date of Deposit'] = depositCols.dateOfDeposit;
           return row;
         });
 
@@ -335,11 +346,11 @@ export default function PendingReportClient({
         ws['!cols'] = isAncConf
           ? [
               { wch: 30 }, { wch: 45 }, { wch: 15 }, { wch: 22 }, { wch: 22 }, { wch: 16 },
-              { wch: 18 }, { wch: 30 }, { wch: 14 }, { wch: 16 }, { wch: 12 },
+              { wch: 18 }, { wch: 30 }, { wch: 14 }, { wch: 16 }, { wch: 12 }, { wch: 28 }, { wch: 28 },
             ]
           : [
               { wch: 30 }, { wch: 45 }, { wch: 15 }, { wch: 22 }, { wch: 22 }, { wch: 16 },
-              { wch: 18 }, { wch: 30 }, { wch: 12 },
+              { wch: 18 }, { wch: 30 }, { wch: 12 }, { wch: 28 }, { wch: 28 },
             ];
         XLSX.utils.book_append_sheet(wb, ws, 'Pending Participants');
         XLSX.writeFile(wb, `${safeConfName}_pending_participants.xlsx`);

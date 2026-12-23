@@ -4,6 +4,7 @@ import { requireAuth } from '@/lib/auth';
 import { APPROVED_STATUS_VALUES } from '@/lib/registration-status';
 import { matchesFoodPreferenceFilter } from '@/lib/food-preference';
 import type { FoodPreferenceKind } from '@/lib/food-preference';
+import { depositsForRegid, fetchDepositsByRegids } from '@/lib/regdep-deposits';
 import {
   buildReportCacheKey,
   storeAndRespondReport,
@@ -91,7 +92,7 @@ export async function GET(request: NextRequest) {
       );
     }
 
-    const cacheKey = buildReportCacheKey('food-preference', searchParams);
+    const cacheKey = buildReportCacheKey('food-preference-deposits', searchParams);
     const cachedResponse = await tryCachedReportResponse(cacheKey);
     if (cachedResponse) return cachedResponse;
 
@@ -120,6 +121,7 @@ export async function GET(request: NextRequest) {
 
     const registrations = registrationsRaw || [];
     const regids = registrations.map((r: any) => r?.regid).filter((id: any) => id);
+    const depositsByRegid = await fetchDepositsByRegids(supabase, regids, confcode);
 
     let allRegd: any[] = [];
     if (regids.length > 0) {
@@ -172,6 +174,7 @@ export async function GET(request: NextRequest) {
                 contactnum: registration.contactnum,
                 email: registration.email,
                 regdate: registration.regdate,
+                deposits: depositsForRegid(depositsByRegid, registration.regid),
               }
             : null,
         };

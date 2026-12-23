@@ -8,6 +8,7 @@ import autoTable from 'jspdf-autotable';
 import { Conference } from '@/types';
 import Pagination from '@/components/Pagination';
 import PaymentProofImageViewer from '@/components/PaymentProofImageViewer';
+import { formatDepositExportColumns, type DepositSlip } from '@/lib/deposit-export';
 
 interface PaymentProofItem {
   url: string;
@@ -28,6 +29,7 @@ interface Registration {
   contactnum: string | null;
   email: string | null;
   regdate: string | null;
+  deposits?: DepositSlip[] | null;
 }
 
 interface Batch {
@@ -281,21 +283,27 @@ export default function BatchesReportClient({
       const safeConfName = confName.replace(/[^a-zA-Z0-9]/g, '_');
 
       const regData = batches.flatMap((batch) =>
-        batch.registrations.map((reg) => ({
-          'Batch #': batch.batchnum,
-          'Registration ID': reg.regid || 'N/A',
-          'Contact Person': reg.contactperson || 'N/A',
-          'LGU': reg.lgu || 'N/A',
-          'Province': reg.province || 'N/A',
-          'Email': reg.email || 'N/A',
-          'Contact Number': reg.contactnum || 'N/A',
-          'Registration Date': formatDate(reg.regdate),
-        }))
+        batch.registrations.map((reg) => {
+          const depositCols = formatDepositExportColumns(reg.deposits);
+          return {
+            'Batch #': batch.batchnum,
+            'Registration ID': reg.regid || 'N/A',
+            'Contact Person': reg.contactperson || 'N/A',
+            'LGU': reg.lgu || 'N/A',
+            'Province': reg.province || 'N/A',
+            'Email': reg.email || 'N/A',
+            'Contact Number': reg.contactnum || 'N/A',
+            'Registration Date': formatDate(reg.regdate),
+            'Reference No': depositCols.referenceNo,
+            'Date of Deposit': depositCols.dateOfDeposit,
+          };
+        })
       );
       const regWs = XLSX.utils.json_to_sheet(regData);
       regWs['!cols'] = [
         { wch: 10 }, { wch: 15 }, { wch: 30 }, { wch: 25 },
         { wch: 25 }, { wch: 30 }, { wch: 18 }, { wch: 30 },
+        { wch: 28 }, { wch: 28 },
       ];
       XLSX.utils.book_append_sheet(wb, regWs, 'Registrations');
 

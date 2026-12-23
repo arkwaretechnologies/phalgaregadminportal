@@ -6,6 +6,7 @@ import {
   APPROVED_STATUS_VALUES,
   isRepresentativeRegdFirstname,
 } from '@/lib/registration-status';
+import { depositsForRegid, fetchDepositsByRegids } from '@/lib/regdep-deposits';
 import {
   buildReportCacheKey,
   storeAndRespondReport,
@@ -112,7 +113,7 @@ export async function GET(request: NextRequest) {
 
     const view = searchParams.get('view') || 'participant';
 
-    const cacheKey = buildReportCacheKey('participants', searchParams);
+    const cacheKey = buildReportCacheKey('participants-deposits', searchParams);
     const cachedResponse = await tryCachedReportResponse(cacheKey);
     if (cachedResponse) return cachedResponse;
 
@@ -155,6 +156,7 @@ export async function GET(request: NextRequest) {
     }
 
     const regids = (approvedRegistrations || []).map((r: any) => r?.regid).filter((id: any) => id);
+    const depositsByRegid = await fetchDepositsByRegids(supabaseServer, regids, confcode);
 
     let allParticipants: any[] = [];
 
@@ -249,6 +251,7 @@ export async function GET(request: NextRequest) {
         regdate: reg.regdate,
         participantCount: participantCountMap[reg.regid] || 0,
         tshirtSizes: (tshirtSizesMap[reg.regid] || []).join(', ') || null,
+        deposits: depositsForRegid(depositsByRegid, reg.regid),
       }));
 
       return storeAndRespondReport(cacheKey, {
@@ -288,6 +291,7 @@ export async function GET(request: NextRequest) {
           contactnum: registration.contactnum,
           email: registration.email,
           regdate: registration.regdate,
+          deposits: depositsForRegid(depositsByRegid, registration.regid),
         } : null,
       };
     });

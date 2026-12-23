@@ -7,6 +7,7 @@ import * as XLSX from 'xlsx';
 import Pagination from '@/components/Pagination';
 import { formatFoodPreference } from '@/lib/food-preference';
 import type { FoodPreferenceKind } from '@/lib/food-preference';
+import { formatDepositExportColumns, type DepositSlip } from '@/lib/deposit-export';
 
 interface FoodPreferenceParticipant {
   [key: string]: any;
@@ -20,6 +21,7 @@ interface FoodPreferenceParticipant {
     contactnum: string | null;
     email: string | null;
     regdate: string | null;
+    deposits?: DepositSlip[] | null;
   };
 }
 
@@ -218,26 +220,32 @@ export default function FoodPreferenceReportClient({
       const preferenceLabel = preferenceFilter.toLowerCase();
 
       if (participants.length === 0) return;
-      const data = participants.map((p) => ({
-        'Participant Name':
-          [p.lastname, p.firstname, p.middleinit, p.suffix]
-            .filter((v: any) => v && v !== 'N/A')
-            .join(', ') || 'N/A',
-        Designation: p.designation || 'N/A',
-        'Registration ID': p.registration?.regid || 'N/A',
-        Status: p.registration?.status || 'N/A',
-        'Food Preference': formatFoodPreference(p.food_preference) || 'N/A',
-        Province: p.province || 'N/A',
-        LGU: p.lgu || 'N/A',
-        'Contact Number': p.contactnum || 'N/A',
-        Email: p.email || 'N/A',
-        'Registration Date': formatDate(p.registration?.regdate ?? null),
-      }));
+      const data = participants.map((p) => {
+        const depositCols = formatDepositExportColumns(p.registration?.deposits);
+        return {
+          'Participant Name':
+            [p.lastname, p.firstname, p.middleinit, p.suffix]
+              .filter((v: any) => v && v !== 'N/A')
+              .join(', ') || 'N/A',
+          Designation: p.designation || 'N/A',
+          'Registration ID': p.registration?.regid || 'N/A',
+          Status: p.registration?.status || 'N/A',
+          'Food Preference': formatFoodPreference(p.food_preference) || 'N/A',
+          Province: p.province || 'N/A',
+          LGU: p.lgu || 'N/A',
+          'Contact Number': p.contactnum || 'N/A',
+          Email: p.email || 'N/A',
+          'Registration Date': formatDate(p.registration?.regdate ?? null),
+          'Reference No': depositCols.referenceNo,
+          'Date of Deposit': depositCols.dateOfDeposit,
+        };
+      });
 
       const ws = XLSX.utils.json_to_sheet(data);
       ws['!cols'] = [
         { wch: 30 }, { wch: 45 }, { wch: 15 }, { wch: 18 }, { wch: 14 },
         { wch: 22 }, { wch: 22 }, { wch: 18 }, { wch: 30 }, { wch: 30 },
+        { wch: 28 }, { wch: 28 },
       ];
       XLSX.utils.book_append_sheet(wb, ws, 'Food Pref Parts');
       XLSX.writeFile(

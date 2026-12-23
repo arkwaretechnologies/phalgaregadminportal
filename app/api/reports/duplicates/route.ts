@@ -3,6 +3,7 @@ import { supabase } from '@/lib/supabase';
 import { requireAuth } from '@/lib/auth';
 import { APPROVED_STATUS_VALUES } from '@/lib/registration-status';
 import { groupRegdByDuplicateKey } from '@/lib/participant-duplicates';
+import { depositsForRegid, fetchDepositsByRegids } from '@/lib/regdep-deposits';
 import {
   buildReportCacheKey,
   storeAndRespondReport,
@@ -60,7 +61,7 @@ export async function GET(request: NextRequest) {
       );
     }
 
-    const cacheKey = buildReportCacheKey('duplicates', searchParams);
+    const cacheKey = buildReportCacheKey('duplicates-deposits', searchParams);
     const cachedResponse = await tryCachedReportResponse(cacheKey);
     if (cachedResponse) return cachedResponse;
 
@@ -93,6 +94,8 @@ export async function GET(request: NextRequest) {
     if (regids.length === 0) {
       return storeAndRespondReport(cacheKey, { groups: [] });
     }
+
+    const depositsByRegid = await fetchDepositsByRegids(supabase, regids, confcode.trim());
 
     // Fetch all regd rows for these registrations (chunk .in() to avoid URL length limits)
     const CHUNK_SIZE = 200;
@@ -133,6 +136,7 @@ export async function GET(request: NextRequest) {
               confcode: reg.confcode,
               regdate: reg.regdate,
               status: reg.status,
+              deposits: depositsForRegid(depositsByRegid, reg.regid),
             }
           : null,
       };

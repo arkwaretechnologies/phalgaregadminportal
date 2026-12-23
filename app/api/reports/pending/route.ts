@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { supabase } from '@/lib/supabase';
 import { requireAuth } from '@/lib/auth';
 import { formatFoodPreference } from '@/lib/food-preference';
+import { depositsForRegid, fetchDepositsByRegids } from '@/lib/regdep-deposits';
 import {
   buildReportCacheKey,
   storeAndRespondReport,
@@ -52,7 +53,7 @@ export async function GET(request: NextRequest) {
     const confcode = searchParams.get('confcode');
     const view = searchParams.get('view') || 'registration'; // 'registration' or 'participant'
 
-    const cacheKey = buildReportCacheKey('pending', searchParams);
+    const cacheKey = buildReportCacheKey('pending-deposits', searchParams);
     const cachedResponse = await tryCachedReportResponse(cacheKey);
     if (cachedResponse) return cachedResponse;
 
@@ -77,6 +78,7 @@ export async function GET(request: NextRequest) {
     }
 
     const regids = (pendingRegistrations || []).map((r: any) => r?.regid).filter((id: any) => id);
+    const depositsByRegid = await fetchDepositsByRegids(supabase, regids, confcode);
 
     let conferenceIsAnc = false;
     if (confcode) {
@@ -127,6 +129,7 @@ export async function GET(request: NextRequest) {
             contactnum: registration.contactnum,
             email: registration.email,
             regdate: registration.regdate,
+            deposits: depositsForRegid(depositsByRegid, registration.regid),
           } : null,
         };
       });
@@ -171,6 +174,7 @@ export async function GET(request: NextRequest) {
       participantCount: participantCountMap[reg.regid] || 0,
       tshirtSizes: (tshirtSizesMap[reg.regid] || []).join(', ') || null,
       foodPreferences: (foodPreferencesMap[reg.regid] || []).join(', ') || null,
+      deposits: depositsForRegid(depositsByRegid, reg.regid),
     }));
 
     return storeAndRespondReport(cacheKey, {

@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { supabase } from '@/lib/supabase';
 import { requireAuth } from '@/lib/auth';
 import { APPROVED_STATUS_VALUES } from '@/lib/registration-status';
+import { depositsForRegid, fetchDepositsByRegids } from '@/lib/regdep-deposits';
 import {
   buildReportCacheKey,
   storeAndRespondReport,
@@ -52,7 +53,7 @@ export async function GET(request: NextRequest) {
     const searchParams = request.nextUrl.searchParams;
     const confcode = searchParams.get('confcode');
 
-    const cacheKey = buildReportCacheKey('batches', searchParams);
+    const cacheKey = buildReportCacheKey('batches-deposits', searchParams);
     const cachedResponse = await tryCachedReportResponse(cacheKey);
     if (cachedResponse) return cachedResponse;
 
@@ -79,6 +80,11 @@ export async function GET(request: NextRequest) {
       );
     }
 
+    const approvedRegids = (approvedRegistrations || [])
+      .map((r: any) => r?.regid)
+      .filter((id: any) => id);
+    const depositsByRegid = await fetchDepositsByRegids(supabase, approvedRegids, confcode);
+
     // Group registrations by batch number
     const batchesMap = new Map<number, any[]>();
     
@@ -87,7 +93,10 @@ export async function GET(request: NextRequest) {
         if (!batchesMap.has(reg.batchnum)) {
           batchesMap.set(reg.batchnum, []);
         }
-        batchesMap.get(reg.batchnum)!.push(reg);
+        batchesMap.get(reg.batchnum)!.push({
+          ...reg,
+          deposits: depositsForRegid(depositsByRegid, reg.regid),
+        });
       }
     });
 

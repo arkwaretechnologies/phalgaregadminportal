@@ -5,6 +5,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { Conference } from '@/types';
 import * as XLSX from 'xlsx';
 import Pagination from '@/components/Pagination';
+import { formatDepositExportColumns, type DepositSlip } from '@/lib/deposit-export';
 
 interface RejectedRegistration {
   regid: string;
@@ -18,6 +19,7 @@ interface RejectedRegistration {
   regdate?: string | null;
   remarks?: string | null;
   participantCount: number;
+  deposits?: DepositSlip[] | null;
 }
 
 interface Participant {
@@ -33,6 +35,7 @@ interface Participant {
     email: string | null;
     regdate: string | null;
     remarks: string | null;
+    deposits?: DepositSlip[] | null;
   };
 }
 
@@ -222,42 +225,53 @@ export default function RejectedParticipantsClient({
 
       if (viewMode === 'registration') {
         if (registrations.length === 0) return;
-        const data = registrations.map((reg) => ({
-          'Registration ID': reg.regid || 'N/A',
-          'Contact Person': reg.contactperson || 'N/A',
-          'Province': reg.province || 'N/A',
-          'LGU': reg.lgu || 'N/A',
-          'Email': reg.email || 'N/A',
-          'Contact Number': reg.contactnum || 'N/A',
-          'Registration Date': formatDate(reg.regdate ?? null),
-          'Participant Count': reg.participantCount,
-          'Rejection Remarks': reg.remarks || 'N/A',
-        }));
+        const data = registrations.map((reg) => {
+          const depositCols = formatDepositExportColumns(reg.deposits);
+          return {
+            'Registration ID': reg.regid || 'N/A',
+            'Contact Person': reg.contactperson || 'N/A',
+            'Province': reg.province || 'N/A',
+            'LGU': reg.lgu || 'N/A',
+            'Email': reg.email || 'N/A',
+            'Contact Number': reg.contactnum || 'N/A',
+            'Registration Date': formatDate(reg.regdate ?? null),
+            'Participant Count': reg.participantCount,
+            'Rejection Remarks': reg.remarks || 'N/A',
+            'Reference No': depositCols.referenceNo,
+            'Date of Deposit': depositCols.dateOfDeposit,
+          };
+        });
 
         const ws = XLSX.utils.json_to_sheet(data);
         ws['!cols'] = [
           { wch: 15 }, { wch: 30 }, { wch: 25 }, { wch: 25 },
           { wch: 30 }, { wch: 18 }, { wch: 30 }, { wch: 18 }, { wch: 50 },
+          { wch: 28 }, { wch: 28 },
         ];
         XLSX.utils.book_append_sheet(wb, ws, 'Rejected Registrations');
         XLSX.writeFile(wb, `${safeConfName}_rejected_registrations.xlsx`);
       } else {
         if (participants.length === 0) return;
-        const data = participants.map((participant) => ({
-          'Participant Name': [participant.lastname, participant.firstname, participant.middleinit, participant.suffix]
-            .filter((v: any) => v && v !== 'N/A')
-            .join(', ') || 'N/A',
-          'Designation': participant.designation || 'N/A',
-          'Registration ID': participant.registration?.regid || 'N/A',
-          'Province/LGU': [participant.province, participant.lgu].filter(Boolean).join(' / ') || 'N/A',
-          'Registration Date': formatDate(participant.registration?.regdate ?? null),
-          'Rejection Remarks': participant.registration?.remarks || 'N/A',
-        }));
+        const data = participants.map((participant) => {
+          const depositCols = formatDepositExportColumns(participant.registration?.deposits);
+          return {
+            'Participant Name': [participant.lastname, participant.firstname, participant.middleinit, participant.suffix]
+              .filter((v: any) => v && v !== 'N/A')
+              .join(', ') || 'N/A',
+            'Designation': participant.designation || 'N/A',
+            'Registration ID': participant.registration?.regid || 'N/A',
+            'Province/LGU': [participant.province, participant.lgu].filter(Boolean).join(' / ') || 'N/A',
+            'Registration Date': formatDate(participant.registration?.regdate ?? null),
+            'Rejection Remarks': participant.registration?.remarks || 'N/A',
+            'Reference No': depositCols.referenceNo,
+            'Date of Deposit': depositCols.dateOfDeposit,
+          };
+        });
 
         const ws = XLSX.utils.json_to_sheet(data);
         ws['!cols'] = [
           { wch: 25 }, { wch: 45 }, { wch: 15 }, { wch: 40 },
-          { wch: 30 }, { wch: 50 },
+          { wch: 30 }, { wch: 50 }, { wch: 28 }, { wch: 28 },
         ];
         XLSX.utils.book_append_sheet(wb, ws, 'Rejected Participants');
         XLSX.writeFile(wb, `${safeConfName}_rejected_participants.xlsx`);
