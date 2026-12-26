@@ -52,10 +52,41 @@ export async function GET(
       return NextResponse.json({ error: 'Registration ID not found' }, { status: 404 });
     }
 
-    const { data: paymentProofs, error } = await supabase
+    type PaymentProofRow = {
+      payment_proof_url: string | null;
+      reference_no: string | null;
+      dateofdeposit?: string | null;
+      timeofdeposit?: string | null;
+      deposit_datetime?: string | null;
+    };
+
+    let paymentProofs: PaymentProofRow[] | null = null;
+    let error: { message?: string; code?: string } | null = null;
+
+    const splitResult = await supabase
       .from('regdep')
-      .select('payment_proof_url, reference_no, deposit_datetime')
+      .select('payment_proof_url, reference_no, dateofdeposit, timeofdeposit')
       .eq('regid', regid);
+
+    paymentProofs = splitResult.data;
+    error = splitResult.error;
+
+    if (error) {
+      const message = String(error.message ?? '').toLowerCase();
+      const missingSplitColumns =
+        error.code === '42703' ||
+        error.code === 'PGRST204' ||
+        message.includes('dateofdeposit') ||
+        message.includes('timeofdeposit');
+      if (missingSplitColumns) {
+        const fallback = await supabase
+          .from('regdep')
+          .select('payment_proof_url, reference_no, deposit_datetime')
+          .eq('regid', regid);
+        paymentProofs = fallback.data;
+        error = fallback.error;
+      }
+    }
 
     if (error) {
       console.error('Database error fetching payment proofs:', error);
@@ -68,6 +99,8 @@ export async function GET(
     const formattedProofs = (paymentProofs || []).map(proof => ({
       url: proof.payment_proof_url,
       reference_no: proof.reference_no ?? null,
+      dateofdeposit: proof.dateofdeposit ?? null,
+      timeofdeposit: proof.timeofdeposit ?? null,
       deposit_datetime: proof.deposit_datetime ?? null,
     }));
 

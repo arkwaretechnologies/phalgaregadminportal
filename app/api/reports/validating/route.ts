@@ -93,7 +93,7 @@ export async function GET(request: NextRequest) {
     const confcode = searchParams.get('confcode');
     const view = searchParams.get('view') || 'registration';
 
-    const cacheKey = buildReportCacheKey('validating-deposits', searchParams);
+    const cacheKey = buildReportCacheKey('validating-deposit-split', searchParams);
     const cachedResponse = await tryCachedReportResponse(cacheKey);
     if (cachedResponse) return cachedResponse;
 

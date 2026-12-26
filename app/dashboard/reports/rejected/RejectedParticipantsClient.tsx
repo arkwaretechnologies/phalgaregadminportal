@@ -239,6 +239,7 @@ export default function RejectedParticipantsClient({
             'Rejection Remarks': reg.remarks || 'N/A',
             'Reference No': depositCols.referenceNo,
             'Date of Deposit': depositCols.dateOfDeposit,
+            'Time of Deposit': depositCols.timeOfDeposit,
           };
         });
 
@@ -246,7 +247,7 @@ export default function RejectedParticipantsClient({
         ws['!cols'] = [
           { wch: 15 }, { wch: 30 }, { wch: 25 }, { wch: 25 },
           { wch: 30 }, { wch: 18 }, { wch: 30 }, { wch: 18 }, { wch: 50 },
-          { wch: 28 }, { wch: 28 },
+          { wch: 28 }, { wch: 28 }, { wch: 18 },
         ];
         XLSX.utils.book_append_sheet(wb, ws, 'Rejected Registrations');
         XLSX.writeFile(wb, `${safeConfName}_rejected_registrations.xlsx`);
@@ -265,13 +266,14 @@ export default function RejectedParticipantsClient({
             'Rejection Remarks': participant.registration?.remarks || 'N/A',
             'Reference No': depositCols.referenceNo,
             'Date of Deposit': depositCols.dateOfDeposit,
+            'Time of Deposit': depositCols.timeOfDeposit,
           };
         });
 
         const ws = XLSX.utils.json_to_sheet(data);
         ws['!cols'] = [
           { wch: 25 }, { wch: 45 }, { wch: 15 }, { wch: 40 },
-          { wch: 30 }, { wch: 50 }, { wch: 28 }, { wch: 28 },
+          { wch: 30 }, { wch: 50 }, { wch: 28 }, { wch: 28 }, { wch: 18 },
         ];
         XLSX.utils.book_append_sheet(wb, ws, 'Rejected Participants');
         XLSX.writeFile(wb, `${safeConfName}_rejected_participants.xlsx`);

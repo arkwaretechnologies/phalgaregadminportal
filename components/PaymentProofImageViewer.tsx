@@ -1,12 +1,15 @@
 'use client';
 
 import { useEffect, useCallback, useRef, useState } from 'react';
+import {
+  formatDateOfDeposit,
+  formatTimeOfDeposit,
+  type DepositSlip,
+} from '@/lib/deposit-export';
 
-interface PaymentProof {
+interface PaymentProof extends DepositSlip {
   url: string;
   uploaded_at?: string;
-  reference_no?: string | null;
-  deposit_datetime?: string | null;
 }
 
 interface PaymentProofImageViewerProps {
@@ -297,24 +300,6 @@ export default function PaymentProofImageViewer({
     }
   };
 
-  const formatDepositDateTime = (dateString: string | null | undefined) => {
-    if (!dateString) return '—';
-    try {
-      const date = new Date(dateString);
-      if (Number.isNaN(date.getTime())) return '—';
-      return date.toLocaleString('en-US', {
-        year: 'numeric',
-        month: 'long',
-        day: 'numeric',
-        hour: '2-digit',
-        minute: '2-digit',
-        hour12: true,
-      });
-    } catch {
-      return '—';
-    }
-  };
-
   const displayValue = (value: string | null | undefined) => {
     const trimmed = String(value ?? '').trim();
     return trimmed || '—';
@@ -505,7 +490,10 @@ export default function PaymentProofImageViewer({
                 Reference No.: {displayValue(currentProof.reference_no)}
               </p>
               <p className="truncate">
-                Deposit: {formatDepositDateTime(currentProof.deposit_datetime)}
+                Date of Deposit: {formatDateOfDeposit(currentProof, '—')}
+              </p>
+              <p className="truncate">
+                Time of Deposit: {formatTimeOfDeposit(currentProof, '—')}
               </p>
               {currentProof.uploaded_at && (
                 <p className="truncate">Uploaded: {formatDate(currentProof.uploaded_at)}</p>

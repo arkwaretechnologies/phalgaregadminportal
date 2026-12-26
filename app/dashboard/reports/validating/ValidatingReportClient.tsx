@@ -304,13 +304,14 @@ export default function ValidatingReportClient({
             'Participant Count': reg.participantCount,
             'Reference No': depositCols.referenceNo,
             'Date of Deposit': depositCols.dateOfDeposit,
+            'Time of Deposit': depositCols.timeOfDeposit,
           };
         });
 
         const ws = XLSX.utils.json_to_sheet(data);
         ws['!cols'] = [
           { wch: 15 }, { wch: 14 }, { wch: 30 }, { wch: 25 }, { wch: 25 },
-          { wch: 30 }, { wch: 18 }, { wch: 30 }, { wch: 18 }, { wch: 28 }, { wch: 28 },
+          { wch: 30 }, { wch: 18 }, { wch: 30 }, { wch: 18 }, { wch: 28 }, { wch: 28 }, { wch: 18 },
         ];
         XLSX.utils.book_append_sheet(wb, ws, 'On Validation Regs');
         XLSX.writeFile(wb, `${safeConfName}_on_validation_registrations.xlsx`);
@@ -338,6 +339,7 @@ export default function ValidatingReportClient({
           row['Registration Date'] = formatDate(p.registration?.regdate ?? null);
           row['Reference No'] = depositCols.referenceNo;
           row['Date of Deposit'] = depositCols.dateOfDeposit;
+          row['Time of Deposit'] = depositCols.timeOfDeposit;
           return row;
         });
 
@@ -345,11 +347,11 @@ export default function ValidatingReportClient({
         ws['!cols'] = isAncConf
           ? [
               { wch: 30 }, { wch: 45 }, { wch: 15 }, { wch: 14 }, { wch: 22 }, { wch: 22 },
-              { wch: 18 }, { wch: 30 }, { wch: 14 }, { wch: 16 }, { wch: 30 }, { wch: 28 }, { wch: 28 },
+              { wch: 18 }, { wch: 30 }, { wch: 14 }, { wch: 16 }, { wch: 30 }, { wch: 28 }, { wch: 28 }, { wch: 18 },
             ]
           : [
               { wch: 30 }, { wch: 45 }, { wch: 15 }, { wch: 14 }, { wch: 22 }, { wch: 22 },
-              { wch: 18 }, { wch: 30 }, { wch: 30 }, { wch: 28 }, { wch: 28 },
+              { wch: 18 }, { wch: 30 }, { wch: 30 }, { wch: 28 }, { wch: 28 }, { wch: 18 },
             ];
         XLSX.utils.book_append_sheet(wb, ws, 'On Validation Parts');
         XLSX.writeFile(wb, `${safeConfName}_on_validation_participants.xlsx`);

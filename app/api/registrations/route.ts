@@ -420,6 +420,7 @@ export async function POST(request: NextRequest) {
 
     // If approving, generate batch number based on conference (per-confcode sequence)
     if (statusUpper === 'APPROVED') {
+      updateData.approved_at = new Date().toISOString();
       if (storedStatus === ACCEPTED_AWARD_STATUS) {
         updateData.batchnum = null;
       } else if (!existingRegs.batchnum) {
@@ -433,6 +434,7 @@ export async function POST(request: NextRequest) {
     } else if (statusUpper === 'REJECTED') {
       // When rejecting, clear batch number if it exists
       updateData.batchnum = null;
+      updateData.approved_at = null;
     }
 
     // Build identifier for update (prefer regid; batchnum isn't globally unique)
@@ -469,6 +471,22 @@ export async function POST(request: NextRequest) {
       const result = await updateQuery.select();
       data = result.data;
       error = result.error;
+
+      const missingApprovedAt =
+        error &&
+        (error.code === '42703' ||
+          error.code === 'PGRST204' ||
+          String(error.message ?? '').toLowerCase().includes('approved_at'));
+      if (missingApprovedAt && Object.prototype.hasOwnProperty.call(updateData, 'approved_at')) {
+        delete updateData.approved_at;
+        const retryWithoutApprovedAt = await supabase
+          .from('regh')
+          .update(updateData)
+          .eq(updateIdentifier.field, updateIdentifier.value)
+          .select();
+        data = retryWithoutApprovedAt.data;
+        error = retryWithoutApprovedAt.error;
+      }
 
       // Unique constraint violation (race): retry
       if (error && error.code === '23505') {

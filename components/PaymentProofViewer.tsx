@@ -2,12 +2,15 @@
 
 import { useState, useEffect, useCallback } from 'react';
 import PaymentProofImageViewer from './PaymentProofImageViewer';
+import {
+  formatDateOfDeposit,
+  formatTimeOfDeposit,
+  type DepositSlip,
+} from '@/lib/deposit-export';
 
-interface PaymentProof {
+interface PaymentProof extends DepositSlip {
   url: string;
   uploaded_at?: string;
-  reference_no?: string | null;
-  deposit_datetime?: string | null;
 }
 
 interface PaymentProofViewerProps {
@@ -89,24 +92,6 @@ export default function PaymentProofViewer({ batchnum, regid }: PaymentProofView
       });
     } catch {
       return '';
-    }
-  };
-
-  const formatDepositDateTime = (dateString: string | null | undefined) => {
-    if (!dateString) return '—';
-    try {
-      const date = new Date(dateString);
-      if (Number.isNaN(date.getTime())) return '—';
-      return date.toLocaleString('en-US', {
-        month: 'short',
-        day: 'numeric',
-        year: 'numeric',
-        hour: '2-digit',
-        minute: '2-digit',
-        hour12: true,
-      });
-    } catch {
-      return '—';
     }
   };
 
@@ -262,8 +247,12 @@ export default function PaymentProofViewer({ batchnum, regid }: PaymentProofView
                     <span className="font-medium text-gray-900">{displayValue(proof.reference_no)}</span>
                   </p>
                   <p className="break-words">
-                    <span className="text-gray-500">Deposit: </span>
-                    <span className="font-medium text-gray-900">{formatDepositDateTime(proof.deposit_datetime)}</span>
+                    <span className="text-gray-500">Date of Deposit: </span>
+                    <span className="font-medium text-gray-900">{formatDateOfDeposit(proof, '—')}</span>
+                  </p>
+                  <p className="break-words">
+                    <span className="text-gray-500">Time of Deposit: </span>
+                    <span className="font-medium text-gray-900">{formatTimeOfDeposit(proof, '—')}</span>
                   </p>
                 </div>
               </div>

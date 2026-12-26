@@ -53,7 +53,7 @@ export async function GET(request: NextRequest) {
     const searchParams = request.nextUrl.searchParams;
     const confcode = searchParams.get('confcode');
 
-    const cacheKey = buildReportCacheKey('batches-deposits', searchParams);
+    const cacheKey = buildReportCacheKey('batches-deposit-split', searchParams);
     const cachedResponse = await tryCachedReportResponse(cacheKey);
     if (cachedResponse) return cachedResponse;
 

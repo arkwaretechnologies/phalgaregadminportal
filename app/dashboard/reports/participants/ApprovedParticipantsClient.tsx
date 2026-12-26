@@ -18,6 +18,7 @@ interface ApprovedRegistration {
   contactnum: string | null;
   email: string | null;
   regdate: string | null;
+  approved_at: string | null;
   participantCount: number;
   tshirtSizes?: string | null;
   deposits?: DepositSlip[] | null;
@@ -35,6 +36,7 @@ interface Participant {
     contactnum: string | null;
     email: string | null;
     regdate: string | null;
+    approved_at: string | null;
     deposits?: DepositSlip[] | null;
   };
 }
@@ -225,6 +227,24 @@ export default function ApprovedParticipantsClient({
     }
   };
 
+  const formatApprovedAt = (dateString: string | null | undefined) => {
+    if (!dateString) return 'N/A';
+    try {
+      const date = new Date(dateString);
+      if (Number.isNaN(date.getTime())) return 'N/A';
+      return date.toLocaleString('en-US', {
+        year: 'numeric',
+        month: 'long',
+        day: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit',
+        second: '2-digit',
+      });
+    } catch {
+      return dateString;
+    }
+  };
+
   const formatDateOnly = (dateString: string | null | undefined) => {
     if (!dateString) return 'N/A';
     try {
@@ -265,13 +285,15 @@ export default function ApprovedParticipantsClient({
             'Participant Count': reg.participantCount,
             'Reference No': depositCols.referenceNo,
             'Date of Deposit': depositCols.dateOfDeposit,
+            'Time of Deposit': depositCols.timeOfDeposit,
+            'Approved at': formatApprovedAt(reg.approved_at),
           };
         });
 
         const ws = XLSX.utils.json_to_sheet(data);
         ws['!cols'] = [
           { wch: 10 }, { wch: 15 }, { wch: 30 }, { wch: 25 }, { wch: 25 },
-          { wch: 30 }, { wch: 18 }, { wch: 18 }, { wch: 18 }, { wch: 28 }, { wch: 28 },
+          { wch: 30 }, { wch: 18 }, { wch: 18 }, { wch: 18 }, { wch: 28 }, { wch: 28 }, { wch: 18 }, { wch: 24 },
         ];
         XLSX.utils.book_append_sheet(wb, ws, 'Approved Registrations');
         XLSX.writeFile(wb, `${safeConfName}_approved_registrations.xlsx`);
@@ -297,6 +319,8 @@ export default function ApprovedParticipantsClient({
           row['T-Shirt Size'] = p.tshirtsize || 'N/A';
           row['Reference No'] = depositCols.referenceNo;
           row['Date of Deposit'] = depositCols.dateOfDeposit;
+          row['Time of Deposit'] = depositCols.timeOfDeposit;
+          row['Approved at'] = formatApprovedAt(p.registration?.approved_at);
           return row;
         });
 
@@ -304,11 +328,11 @@ export default function ApprovedParticipantsClient({
         ws['!cols'] = isAncConf
           ? [
               { wch: 30 }, { wch: 45 }, { wch: 10 }, { wch: 15 }, { wch: 22 }, { wch: 22 }, { wch: 16 },
-              { wch: 18 }, { wch: 30 }, { wch: 14 }, { wch: 16 }, { wch: 12 }, { wch: 28 }, { wch: 28 },
+              { wch: 18 }, { wch: 30 }, { wch: 14 }, { wch: 16 }, { wch: 12 }, { wch: 28 }, { wch: 28 }, { wch: 18 }, { wch: 24 },
             ]
           : [
               { wch: 30 }, { wch: 45 }, { wch: 10 }, { wch: 15 }, { wch: 22 }, { wch: 22 }, { wch: 16 }, { wch: 12 },
-              { wch: 28 }, { wch: 28 },
+              { wch: 28 }, { wch: 28 }, { wch: 18 }, { wch: 24 },
             ];
         XLSX.utils.book_append_sheet(wb, ws, 'Approved Participants');
         XLSX.writeFile(wb, `${safeConfName}_approved_participants.xlsx`);
@@ -501,7 +525,7 @@ export default function ApprovedParticipantsClient({
         /* ── Registrations Table ── */
         <div className="bg-white rounded-xl shadow-lg border border-gray-200 overflow-hidden">
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[1238px] table-fixed divide-y divide-gray-200">
+            <table className="w-full min-w-[1380px] table-fixed divide-y divide-gray-200">
               <colgroup>
                 <col style={{ width: '4.5rem' }} />
                 <col style={{ width: '7rem' }} />
@@ -512,6 +536,7 @@ export default function ApprovedParticipantsClient({
                 <col style={{ width: '6.5rem' }} />
                 <col style={{ width: '10rem' }} />
                 <col style={{ width: '5rem' }} />
+                <col style={{ width: '11rem' }} />
                 <col style={{ width: '9.5rem' }} />
               </colgroup>
               <thead className="bg-gray-50">
@@ -525,6 +550,7 @@ export default function ApprovedParticipantsClient({
                   <th className="px-2 py-2 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Contact #</th>
                   <th className="px-2 py-2 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Registration Date</th>
                   <th className="px-2 py-2 text-center text-xs font-medium text-gray-500 uppercase tracking-wider">Part.</th>
+                  <th className="px-2 py-2 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Approved at</th>
                   <th className="sticky right-0 z-20 px-2 py-2 text-center text-xs font-medium text-gray-500 uppercase tracking-wider border-l border-gray-200 bg-gray-50 shadow-[-6px_0_8px_-6px_rgba(0,0,0,0.12)]">
                     Actions
                   </th>
@@ -562,6 +588,7 @@ export default function ApprovedParticipantsClient({
                         {reg.participantCount}
                       </span>
                     </td>
+                    <td className="px-2 py-2 whitespace-nowrap text-xs text-gray-500 tabular-nums">{formatApprovedAt(reg.approved_at)}</td>
                     <td className="sticky right-0 z-10 px-2 py-2 whitespace-nowrap text-sm text-center border-l border-gray-100 bg-white shadow-[-6px_0_8px_-6px_rgba(0,0,0,0.08)] group-hover:bg-gray-50">
                       {reg.regid ? (
                         <a
@@ -596,7 +623,7 @@ export default function ApprovedParticipantsClient({
         /* ── Participants Table ── */
         <div className="bg-white rounded-xl shadow-lg border border-gray-200 overflow-hidden">
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[1040px] table-fixed divide-y divide-gray-200">
+            <table className="w-full min-w-[1180px] table-fixed divide-y divide-gray-200">
               <colgroup>
                 <col />
                 <col style={{ width: '8rem' }} />
@@ -606,6 +633,7 @@ export default function ApprovedParticipantsClient({
                 <col style={{ width: '8rem' }} />
                 <col style={{ width: '5.5rem' }} />
                 <col style={{ width: '11rem' }} />
+                <col style={{ width: '12rem' }} />
                 <col style={{ width: '10.5rem' }} />
               </colgroup>
               <thead className="bg-gray-50">
@@ -618,6 +646,7 @@ export default function ApprovedParticipantsClient({
                   <th className="px-2 py-2 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">LGU</th>
                   <th className="px-2 py-2 text-center text-xs font-medium text-gray-500 uppercase tracking-wider">Food Preference</th>
                   <th className="px-2 py-2 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Registration Date</th>
+                  <th className="px-2 py-2 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Approved at</th>
                   <th className="sticky right-0 z-20 px-2 py-2 text-center text-xs font-medium text-gray-500 uppercase tracking-wider border-l border-gray-200 bg-gray-50 shadow-[-6px_0_8px_-6px_rgba(0,0,0,0.12)]">
                     Actions
                   </th>
@@ -657,6 +686,7 @@ export default function ApprovedParticipantsClient({
                       </span>
                     </td>
                     <td className="px-2 py-2 whitespace-nowrap text-xs text-gray-500 tabular-nums">{formatDate(p.registration?.regdate ?? null)}</td>
+                    <td className="px-2 py-2 whitespace-nowrap text-xs text-gray-500 tabular-nums">{formatApprovedAt(p.registration?.approved_at)}</td>
                     <td className="sticky right-0 z-10 px-2 py-2 whitespace-nowrap text-sm text-center border-l border-gray-100 bg-white shadow-[-6px_0_8px_-6px_rgba(0,0,0,0.08)] group-hover:bg-gray-50">
                       {p.registration?.regid ? (
                         <a

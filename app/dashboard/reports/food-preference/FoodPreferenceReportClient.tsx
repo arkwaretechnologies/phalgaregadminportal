@@ -238,6 +238,7 @@ export default function FoodPreferenceReportClient({
           'Registration Date': formatDate(p.registration?.regdate ?? null),
           'Reference No': depositCols.referenceNo,
           'Date of Deposit': depositCols.dateOfDeposit,
+          'Time of Deposit': depositCols.timeOfDeposit,
         };
       });
 
@@ -245,7 +246,7 @@ export default function FoodPreferenceReportClient({
       ws['!cols'] = [
         { wch: 30 }, { wch: 45 }, { wch: 15 }, { wch: 18 }, { wch: 14 },
         { wch: 22 }, { wch: 22 }, { wch: 18 }, { wch: 30 }, { wch: 30 },
-        { wch: 28 }, { wch: 28 },
+        { wch: 28 }, { wch: 28 }, { wch: 18 },
       ];
       XLSX.utils.book_append_sheet(wb, ws, 'Food Pref Parts');
       XLSX.writeFile(

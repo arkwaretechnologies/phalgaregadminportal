@@ -37,6 +37,8 @@ export interface Registration {
   is_validating?: string | null;
   /** Per-conference sequence when is_validating = 'Y'. */
   validation_no?: number | null;
+  /** Date and time the registration was approved (`regh.approved_at`). */
+  approved_at?: string | null;
 }
 
 export interface RegistrationDetail extends Registration {

@@ -305,13 +305,14 @@ export default function PendingReportClient({
             'Participant Count': reg.participantCount,
             'Reference No': depositCols.referenceNo,
             'Date of Deposit': depositCols.dateOfDeposit,
+            'Time of Deposit': depositCols.timeOfDeposit,
           };
         });
 
         const ws = XLSX.utils.json_to_sheet(data);
         ws['!cols'] = [
           { wch: 15 }, { wch: 30 }, { wch: 25 }, { wch: 25 }, { wch: 22 },
-          { wch: 30 }, { wch: 18 }, { wch: 18 }, { wch: 18 }, { wch: 28 }, { wch: 28 },
+          { wch: 30 }, { wch: 18 }, { wch: 18 }, { wch: 18 }, { wch: 28 }, { wch: 28 }, { wch: 18 },
         ];
         XLSX.utils.book_append_sheet(wb, ws, 'Pending Registrations');
         XLSX.writeFile(wb, `${safeConfName}_pending_registrations.xlsx`);
@@ -339,6 +340,7 @@ export default function PendingReportClient({
           row['T-Shirt Size'] = p.tshirtsize || 'N/A';
           row['Reference No'] = depositCols.referenceNo;
           row['Date of Deposit'] = depositCols.dateOfDeposit;
+          row['Time of Deposit'] = depositCols.timeOfDeposit;
           return row;
         });
 
@@ -346,11 +348,11 @@ export default function PendingReportClient({
         ws['!cols'] = isAncConf
           ? [
               { wch: 30 }, { wch: 45 }, { wch: 15 }, { wch: 22 }, { wch: 22 }, { wch: 16 },
-              { wch: 18 }, { wch: 30 }, { wch: 14 }, { wch: 16 }, { wch: 12 }, { wch: 28 }, { wch: 28 },
+              { wch: 18 }, { wch: 30 }, { wch: 14 }, { wch: 16 }, { wch: 12 }, { wch: 28 }, { wch: 28 }, { wch: 18 },
             ]
           : [
               { wch: 30 }, { wch: 45 }, { wch: 15 }, { wch: 22 }, { wch: 22 }, { wch: 16 },
-              { wch: 18 }, { wch: 30 }, { wch: 12 }, { wch: 28 }, { wch: 28 },
+              { wch: 18 }, { wch: 30 }, { wch: 12 }, { wch: 28 }, { wch: 28 }, { wch: 18 },
             ];
         XLSX.utils.book_append_sheet(wb, ws, 'Pending Participants');
         XLSX.writeFile(wb, `${safeConfName}_pending_participants.xlsx`);

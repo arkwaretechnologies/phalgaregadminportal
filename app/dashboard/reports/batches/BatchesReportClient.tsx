@@ -10,7 +10,7 @@ import Pagination from '@/components/Pagination';
 import PaymentProofImageViewer from '@/components/PaymentProofImageViewer';
 import { formatDepositExportColumns, type DepositSlip } from '@/lib/deposit-export';
 
-interface PaymentProofItem {
+interface PaymentProofItem extends DepositSlip {
   url: string;
   uploaded_at?: string;
 }
@@ -296,6 +296,7 @@ export default function BatchesReportClient({
             'Registration Date': formatDate(reg.regdate),
             'Reference No': depositCols.referenceNo,
             'Date of Deposit': depositCols.dateOfDeposit,
+            'Time of Deposit': depositCols.timeOfDeposit,
           };
         })
       );
@@ -303,7 +304,7 @@ export default function BatchesReportClient({
       regWs['!cols'] = [
         { wch: 10 }, { wch: 15 }, { wch: 30 }, { wch: 25 },
         { wch: 25 }, { wch: 30 }, { wch: 18 }, { wch: 30 },
-        { wch: 28 }, { wch: 28 },
+        { wch: 28 }, { wch: 28 }, { wch: 18 },
       ];
       XLSX.utils.book_append_sheet(wb, regWs, 'Registrations');
 

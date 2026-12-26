@@ -92,7 +92,7 @@ export async function GET(request: NextRequest) {
       );
     }
 
-    const cacheKey = buildReportCacheKey('food-preference-deposits', searchParams);
+    const cacheKey = buildReportCacheKey('food-preference-deposit-split', searchParams);
     const cachedResponse = await tryCachedReportResponse(cacheKey);
     if (cachedResponse) return cachedResponse;
 

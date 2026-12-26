@@ -53,7 +53,7 @@ export async function GET(request: NextRequest) {
     const confcode = searchParams.get('confcode');
     const view = searchParams.get('view') || 'registration'; // 'registration' or 'participant'
 
-    const cacheKey = buildReportCacheKey('pending-deposits', searchParams);
+    const cacheKey = buildReportCacheKey('pending-deposit-split', searchParams);
     const cachedResponse = await tryCachedReportResponse(cacheKey);
     if (cachedResponse) return cachedResponse;
 

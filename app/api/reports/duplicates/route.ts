@@ -61,7 +61,7 @@ export async function GET(request: NextRequest) {
       );
     }
 
-    const cacheKey = buildReportCacheKey('duplicates-deposits', searchParams);
+    const cacheKey = buildReportCacheKey('duplicates-deposit-split', searchParams);
     const cachedResponse = await tryCachedReportResponse(cacheKey);
     if (cachedResponse) return cachedResponse;
 

@@ -113,7 +113,7 @@ export async function GET(request: NextRequest) {
 
     const view = searchParams.get('view') || 'participant';
 
-    const cacheKey = buildReportCacheKey('participants-deposits', searchParams);
+    const cacheKey = buildReportCacheKey('participants-approved-at', searchParams);
     const cachedResponse = await tryCachedReportResponse(cacheKey);
     if (cachedResponse) return cachedResponse;
 
@@ -249,6 +249,7 @@ export async function GET(request: NextRequest) {
         contactnum: reg.contactnum,
         email: reg.email,
         regdate: reg.regdate,
+        approved_at: reg.approved_at ?? null,
         participantCount: participantCountMap[reg.regid] || 0,
         tshirtSizes: (tshirtSizesMap[reg.regid] || []).join(', ') || null,
         deposits: depositsForRegid(depositsByRegid, reg.regid),
@@ -291,6 +292,7 @@ export async function GET(request: NextRequest) {
           contactnum: registration.contactnum,
           email: registration.email,
           regdate: registration.regdate,
+          approved_at: registration.approved_at ?? null,
           deposits: depositsForRegid(depositsByRegid, registration.regid),
         } : null,
       };

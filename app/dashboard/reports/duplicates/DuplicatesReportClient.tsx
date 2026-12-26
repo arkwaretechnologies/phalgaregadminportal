@@ -193,12 +193,13 @@ export default function DuplicatesReportClient({
             reg?.batchnum ?? '',
             depositCols.referenceNo,
             depositCols.dateOfDeposit,
+            depositCols.timeOfDeposit,
           ]);
         }
       }
 
       const ws = XLSX.utils.aoa_to_sheet([
-        ['Conference', 'Name (Last, First, Suffix)', 'Province', 'LGU', 'Duplicate Count', 'Registration ID', 'Reg Date', 'Status', 'Batch #', 'Reference No', 'Date of Deposit'],
+        ['Conference', 'Name (Last, First, Suffix)', 'Province', 'LGU', 'Duplicate Count', 'Registration ID', 'Reg Date', 'Status', 'Batch #', 'Reference No', 'Date of Deposit', 'Time of Deposit'],
         ...rows,
       ]);
       ws['!cols'] = [
@@ -213,6 +214,7 @@ export default function DuplicatesReportClient({
         { wch: 10 },
         { wch: 28 },
         { wch: 28 },
+        { wch: 18 },
       ];
       const wb = XLSX.utils.book_new();
       XLSX.utils.book_append_sheet(wb, ws, 'Possible Duplicates');
